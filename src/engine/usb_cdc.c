@@ -10,6 +10,7 @@
 #include "task.h"
 
 #include "accel.h"
+#include "fw_update.h"
 #include "tusb.h"
 #include "utils.h"
 
@@ -119,10 +120,12 @@ static char const help_text[] =
     "STM32F4 USB console\r\n"
     "  help   Show this help\r\n"
     "  stats  Print FreeRTOS runtime and heap statistics\r\n"
-    "  tilt   Stream pitch and roll every 200 ms; stop with Ctrl+C\r\n";
+    "  tilt   Stream pitch and roll every 200 ms; stop with Ctrl+C\r\n"
+    "  firmware update  Receive a signed image over YMODEM and reboot\r\n";
 
-static void usb_cdc_write_all(uint8_t const *data, uint32_t len)
+void usb_cdc_write_all(void const *buf, uint32_t len)
 {
+    uint8_t const *data = (uint8_t const *)buf;
     uint32_t sent = 0;
 
     while (sent < len)
@@ -136,9 +139,62 @@ static void usb_cdc_write_all(uint8_t const *data, uint32_t len)
     }
 }
 
-static void usb_cdc_write_str(char const *text)
+void usb_cdc_write_str(char const *text)
 {
-    usb_cdc_write_all((uint8_t const *)text, (uint32_t)strlen(text));
+    usb_cdc_write_all(text, (uint32_t)strlen(text));
+}
+
+int usb_cdc_read_byte(uint8_t *byte, uint32_t timeout_ms)
+{
+    return usb_cdc_read_exact(byte, 1, timeout_ms);
+}
+
+int usb_cdc_read_exact(void *buf, uint32_t len, uint32_t timeout_ms)
+{
+    uint8_t *out = (uint8_t *)buf;
+    uint32_t got = 0;
+    TickType_t start = xTaskGetTickCount();
+    TickType_t timeout = pdMS_TO_TICKS(timeout_ms);
+
+    while (got < len)
+    {
+        uint32_t n;
+
+        if (!tud_cdc_connected())
+        {
+            return -1;
+        }
+        if ((xTaskGetTickCount() - start) >= timeout)
+        {
+            return -1;
+        }
+
+        n = tud_cdc_available();
+        if (n > 0u)
+        {
+            if (n > (len - got))
+            {
+                n = len - got;
+            }
+            got += tud_cdc_read(out + got, n);
+        }
+        else
+        {
+            vTaskDelay(1);
+        }
+    }
+
+    return 0;
+}
+
+void usb_cdc_drain_rx(void)
+{
+    uint8_t buf[64];
+
+    while (tud_cdc_available())
+    {
+        (void)tud_cdc_read(buf, sizeof(buf));
+    }
 }
 
 static void usb_cdc_prompt(void)
@@ -238,6 +294,10 @@ static void usb_cdc_run_command(char *line)
     else if (strcmp(line, "tilt") == 0)
     {
         usb_cdc_cmd_tilt();
+    }
+    else if (strcmp(line, "firmware update") == 0)
+    {
+        fw_update_run();
     }
     else
     {

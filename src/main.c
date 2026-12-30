@@ -125,7 +125,7 @@ int main(void)
 	xTaskCreate(StatsTask, "Stats", 1128, NULL, 4, NULL);
 	//xTaskCreate(HeavyTask, "Heavy", 128, NULL, 2, NULL);
 	xTaskCreate(UsbDeviceTask, "UsbDev", 512, NULL, 4, NULL);
-	xTaskCreate(UsbCdcTask, "UsbCdc", 768, NULL, 3, NULL);
+	xTaskCreate(UsbCdcTask, "UsbCdc", 1280, NULL, 3, NULL);
 	xTaskCreate(AccelTask, "Accel", 256, NULL, 3, NULL);
 	debug("Reboot");
 	debug("CPU Frequency:");
