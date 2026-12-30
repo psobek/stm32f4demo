@@ -29,10 +29,10 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     -DUSE_DEFAULT_CALLBACK
     -DUSE_STDPERIPH_DRIVER
     -DDEBUG
-    -O0 -g3 -ggdb -Wall
+    -O0 -g3 -ggdb -Wall -fno-math-errno
     -c -mthumb -mcpu=cortex-m4 -mtune=cortex-m4 -mfloat-abi=hard -mfpu=auto -fdata-sections -ffunction-sections
   )
-  set(CMAKE_EXE_LINKER_FLAGS "-T ./conf/stm32_flash.ld -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=auto -mtune=cortex-m4 -Wl,-Map=linker.map -Wl,-cref -Wl,--gc-sections -Wl,-lc -specs=nosys.specs -specs=nano.specs")
+  set(CMAKE_EXE_LINKER_FLAGS "-T ./conf/stm32_flash.ld -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=auto -mtune=cortex-m4 -Wl,-Map=linker.map -Wl,-cref -Wl,--gc-sections -Wl,-lc -lm -specs=nosys.specs -specs=nano.specs")
 
 endif()
 
@@ -41,10 +41,10 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
     -DUSE_DEFAULT_CALLBACK
     -DUSE_STDPERIPH_DRIVER
     -DNDEBUG
-    -O3 -Wall
+    -O3 -Wall -fno-math-errno
     -c -mthumb -mcpu=cortex-m4 -mtune=cortex-m4 -mfloat-abi=hard -mfpu=auto -fdata-sections -ffunction-sections
   )
-  set(CMAKE_EXE_LINKER_FLAGS "-T ./conf/stm32_flash.ld -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=auto -mtune=cortex-m4 -Wl,-Map=linker.map -Wl,-cref -Wl,--strip-all -Wl,--gc-sections -Wl,-lc -specs=nosys.specs -specs=nano.specs")
+  set(CMAKE_EXE_LINKER_FLAGS "-T ./conf/stm32_flash.ld -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=auto -mtune=cortex-m4 -Wl,-Map=linker.map -Wl,-cref -Wl,--strip-all -Wl,--gc-sections -Wl,-lc -lm -specs=nosys.specs -specs=nano.specs")
 
 endif()
 

@@ -22,5 +22,6 @@
 #include "utils.h"
 #include "init.h"
 #include "th06.h"
+#include "accel.h"
 
 #endif /* MAIN_H_ */
