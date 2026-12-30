@@ -13,5 +13,6 @@ void pchar(char c);
 void debughex(uint32_t data);
 void debugint(uint32_t data);
 void debug(char *debugstring);
+void heap_stats_format(char *buf, size_t len);
 
 #endif /* UTILS_H_ */

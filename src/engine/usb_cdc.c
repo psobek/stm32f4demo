@@ -11,6 +11,7 @@
 
 #include "accel.h"
 #include "tusb.h"
+#include "utils.h"
 
 /* OTG_FS GCCFG. TinyUSB 0.19 forces B-valid in GOTGCTL, but the F407 core
  * (GUID < 0x2000) ignores those bits. NOVBUSSENS makes VBUS appear present
@@ -117,7 +118,7 @@ void UsbDeviceTask(void *pvParameters)
 static char const help_text[] =
     "STM32F4 USB console\r\n"
     "  help   Show this help\r\n"
-    "  stats  Print FreeRTOS runtime statistics\r\n"
+    "  stats  Print FreeRTOS runtime and heap statistics\r\n"
     "  tilt   Stream pitch and roll every 200 ms; stop with Ctrl+C\r\n";
 
 static void usb_cdc_write_all(uint8_t const *data, uint32_t len)
@@ -151,6 +152,10 @@ static void usb_cdc_cmd_stats(void)
 
     vTaskGetRunTimeStatistics(stats, sizeof(stats));
     usb_cdc_write_str(stats);
+
+    heap_stats_format(stats, sizeof(stats));
+    usb_cdc_write_str(stats);
+    usb_cdc_write_str("\r\n");
 }
 
 static bool usb_cdc_read_ctrl_c(void)
