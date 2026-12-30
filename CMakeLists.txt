@@ -29,6 +29,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     -DUSE_DEFAULT_CALLBACK
     -DUSE_STDPERIPH_DRIVER
     -DDEBUG
+    -DVECT_TAB_OFFSET=0x20200
     -O0 -g3 -ggdb -Wall -fno-math-errno
     -c -mthumb -mcpu=cortex-m4 -mtune=cortex-m4 -mfloat-abi=hard -mfpu=auto -fdata-sections -ffunction-sections
   )
@@ -41,6 +42,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
     -DUSE_DEFAULT_CALLBACK
     -DUSE_STDPERIPH_DRIVER
     -DNDEBUG
+    -DVECT_TAB_OFFSET=0x20200
     -O3 -Wall -fno-math-errno
     -c -mthumb -mcpu=cortex-m4 -mtune=cortex-m4 -mfloat-abi=hard -mfpu=auto -fdata-sections -ffunction-sections
   )
@@ -59,6 +61,9 @@ include_directories(
     ./FreeRTOS/Source/
     ./FreeRTOS/Source/portable/GCC/ARM_CM4F/
     ./third_party/tinyusb/src/
+    ../stm32f4mcuboot/common/include
+    ../stm32f4mcuboot/third_party/mcuboot/boot/bootutil/include
+    ../stm32f4mcuboot/third_party/mcuboot/boot/bootutil/src
 )
 
 file(GLOB headers
@@ -96,14 +101,23 @@ list(APPEND sources
     "./third_party/tinyusb/src/class/cdc/cdc_device.c"
     "./third_party/tinyusb/src/portable/synopsys/dwc2/dcd_dwc2.c"
     "./third_party/tinyusb/src/portable/synopsys/dwc2/dwc2_common.c"
+    "../stm32f4mcuboot/common/src/flash_stm32f4.c"
+    "../stm32f4mcuboot/common/src/flash_map.c"
+    "../stm32f4mcuboot/common/src/boot_log.c"
+    "../stm32f4mcuboot/third_party/mcuboot/boot/bootutil/src/bootutil_public.c"
 )
 
 add_executable(${PROJECT_NAME} ${sources})
 
+set_property(DIRECTORY APPEND PROPERTY ADDITIONAL_MAKE_CLEAN_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/linker.map"
+    "${CMAKE_CURRENT_SOURCE_DIR}/images"
+)
+
 # Flashing using st-flash tool for ST-LINK/v2
 add_custom_target(flash)
 add_custom_command(TARGET flash
-    COMMAND st-flash --reset write ./images/stm32f4template.bin 0x08000000
+    COMMAND st-flash --reset write ./images/stm32f4template.signed.bin 0x08020000
 )
 
 # Generating custom header files

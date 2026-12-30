@@ -7,6 +7,7 @@
 
 #include "main.h"
 #include "usb_cdc.h"
+#include "bootutil/bootutil_public.h"
 
 QueueHandle_t usartQueue;
 SemaphoreHandle_t usartSemaphore = NULL;
@@ -111,6 +112,7 @@ void StatsTask(void *pvParameters)
 int main(void)
 {
 	init();
+	(void)boot_set_confirmed();
 
 	SystemCoreClockUpdate();
 	usartQueue = xQueueCreate(1024, 1);

@@ -16,8 +16,12 @@ if [ ! -d ${IMAGES_DIR} ] ; then
     mkdir ${IMAGES_DIR}
 fi
 
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+MCUBOOT_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../stm32f4mcuboot" && pwd)"
+
 cd ${IMAGES_DIR}
 pwd
 rm *.bin *.hex 2>/dev/null
 ${COMPILER_PREFIX}objcopy -O ihex ../${APP_EXE_NAME}.elf ./${APP_HEX_NAME}.hex
 ${COMPILER_PREFIX}objcopy -O binary ../${APP_EXE_NAME}.elf ./${APP_BIN_NAME}.bin
+"${MCUBOOT_ROOT}/scripts/sign.sh" "./${APP_BIN_NAME}.bin" "./${APP_BIN_NAME}.signed.bin" 1.0.0 confirm
