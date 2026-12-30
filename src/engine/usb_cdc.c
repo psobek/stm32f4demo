@@ -1,11 +1,15 @@
 #include "usb_cdc.h"
 
+#include <stdio.h>
+#include <string.h>
+
 #include "stm32f4xx_gpio.h"
 #include "stm32f4xx_rcc.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
 
+#include "accel.h"
 #include "tusb.h"
 
 /* OTG_FS GCCFG. TinyUSB 0.19 forces B-valid in GOTGCTL, but the F407 core
@@ -106,6 +110,15 @@ void UsbDeviceTask(void *pvParameters)
 }
 
 #define USB_CDC_LINE_MAX 128
+#define USB_CDC_STATS_MAX 512
+#define USB_CDC_TILT_PERIOD_MS 200
+#define USB_CDC_CTRL_C 0x03
+
+static char const help_text[] =
+    "STM32F4 USB console\r\n"
+    "  help   Show this help\r\n"
+    "  stats  Print FreeRTOS runtime statistics\r\n"
+    "  tilt   Stream pitch and roll every 200 ms; stop with Ctrl+C\r\n";
 
 static void usb_cdc_write_all(uint8_t const *data, uint32_t len)
 {
@@ -122,11 +135,116 @@ static void usb_cdc_write_all(uint8_t const *data, uint32_t len)
     }
 }
 
+static void usb_cdc_write_str(char const *text)
+{
+    usb_cdc_write_all((uint8_t const *)text, (uint32_t)strlen(text));
+}
+
+static void usb_cdc_prompt(void)
+{
+    usb_cdc_write_str("> ");
+}
+
+static void usb_cdc_cmd_stats(void)
+{
+    char stats[USB_CDC_STATS_MAX];
+
+    vTaskGetRunTimeStatistics(stats, sizeof(stats));
+    usb_cdc_write_str(stats);
+}
+
+static bool usb_cdc_read_ctrl_c(void)
+{
+    bool stop = false;
+
+    while (tud_cdc_available())
+    {
+        uint8_t buf[64];
+        uint32_t count = tud_cdc_read(buf, sizeof(buf));
+
+        for (uint32_t i = 0; i < count; i++)
+        {
+            if (buf[i] == USB_CDC_CTRL_C)
+            {
+                stop = true;
+            }
+        }
+    }
+
+    return stop;
+}
+
+static void usb_cdc_cmd_tilt(void)
+{
+    TickType_t last_wake = xTaskGetTickCount();
+
+    usb_cdc_write_str("tilt: streaming every 200 ms, Ctrl+C to stop\r\n");
+
+    while (tud_cdc_connected())
+    {
+        float pitch_deg;
+        float roll_deg;
+        char line[48];
+
+        if (usb_cdc_read_ctrl_c())
+        {
+            usb_cdc_write_str("^C\r\n");
+            return;
+        }
+
+        if (accel_get_tilt(&pitch_deg, &roll_deg))
+        {
+            snprintf(line, sizeof(line), "pitch=%d roll=%d\r\n", (int)pitch_deg, (int)roll_deg);
+            usb_cdc_write_str(line);
+        }
+        else
+        {
+            usb_cdc_write_str("tilt unavailable\r\n");
+        }
+
+        last_wake += USB_CDC_TILT_PERIOD_MS / portTICK_PERIOD_MS;
+        while (tud_cdc_connected() && (int32_t)(last_wake - xTaskGetTickCount()) > 0)
+        {
+            if (usb_cdc_read_ctrl_c())
+            {
+                usb_cdc_write_str("^C\r\n");
+                return;
+            }
+            vTaskDelay(1);
+        }
+    }
+}
+
+static void usb_cdc_run_command(char *line)
+{
+    if (line[0] == '\0')
+    {
+        return;
+    }
+
+    if (strcmp(line, "help") == 0)
+    {
+        usb_cdc_write_str(help_text);
+    }
+    else if (strcmp(line, "stats") == 0)
+    {
+        usb_cdc_cmd_stats();
+    }
+    else if (strcmp(line, "tilt") == 0)
+    {
+        usb_cdc_cmd_tilt();
+    }
+    else
+    {
+        usb_cdc_write_str("Unknown command. Type help.\r\n");
+    }
+}
+
 void UsbCdcTask(void *pvParameters)
 {
     (void)pvParameters;
     bool banner_sent = false;
-    uint8_t line[USB_CDC_LINE_MAX];
+    char line[USB_CDC_LINE_MAX + 1];
     uint32_t line_len = 0;
     bool skip_lf = false;
 
@@ -143,9 +261,8 @@ void UsbCdcTask(void *pvParameters)
 
         if (!banner_sent)
         {
-            static char const banner[] = "USB CDC ready\r\n";
-            tud_cdc_write(banner, sizeof(banner) - 1);
-            tud_cdc_write_flush();
+            usb_cdc_write_str("USB CDC ready\r\n");
+            usb_cdc_prompt();
             banner_sent = true;
         }
 
@@ -165,16 +282,36 @@ void UsbCdcTask(void *pvParameters)
                 }
                 skip_lf = false;
 
-                if (c == '\r' || c == '\n')
+                if (c == USB_CDC_CTRL_C)
                 {
-                    usb_cdc_write_all(line, line_len);
-                    usb_cdc_write_all((uint8_t const *)"\r\n", 2);
+                    line_len = 0;
+                    usb_cdc_write_str("^C\r\n");
+                    usb_cdc_prompt();
+                }
+                else if (c == '\r' || c == '\n')
+                {
+                    line[line_len] = '\0';
+                    usb_cdc_write_str("\r\n");
+                    usb_cdc_run_command(line);
                     line_len = 0;
                     skip_lf = (c == '\r');
+                    if (tud_cdc_connected())
+                    {
+                        usb_cdc_prompt();
+                    }
                 }
-                else if (line_len < USB_CDC_LINE_MAX)
+                else if (c == 0x08 || c == 0x7F)
                 {
-                    line[line_len++] = c;
+                    if (line_len > 0)
+                    {
+                        line_len--;
+                        usb_cdc_write_str("\b \b");
+                    }
+                }
+                else if (c >= 0x20 && line_len < USB_CDC_LINE_MAX)
+                {
+                    line[line_len++] = (char)c;
+                    usb_cdc_write_all(&c, 1);
                 }
             }
         }
