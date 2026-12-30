@@ -7,6 +7,7 @@
 
 #include "time.h"
 #include "irq.h"
+#include "tusb.h"
 
 extern SemaphoreHandle_t usartSemaphore;
 
@@ -31,4 +32,9 @@ void USART3_IRQHandler(void)
     }
     // yield from ISR, whenever it is required to
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+}
+
+void OTG_FS_IRQHandler(void)
+{
+    tusb_int_handler(0, true);
 }

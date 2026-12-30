@@ -12,7 +12,7 @@
 
 #if (APPCONFIG_CLK_SRC == PLL)
 // define params for RCC_PLLConfig:
-// RCC_PLLConfig(RCC_PLLSource_HSE, PLLM_DIV, PLLN_MUL, PLLQ_DIV, PLLP_DIV);
+// RCC_PLLConfig(RCC_PLLSource_HSE, PLLM_DIV, PLLN_MUL, PLLP_DIV, PLLQ_DIV);
 #define PLLM_DIV (4)  // 8MHz/4   = 2 MHz
 #define PLLN_MUL (72) // 2MHz*72  = 144 MHz
 #define PLLP_DIV (2)  // 144MHz/2 = 72 MHz - main clock

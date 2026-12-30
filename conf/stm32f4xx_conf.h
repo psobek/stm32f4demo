@@ -66,6 +66,16 @@
    clock is used, keep this define commented */
 /*#define I2S_EXTERNAL_CLOCK_VAL   12288000 */ /* Value of the external clock in Hz */
 
+/* Old CMSIS device header has no OTG base. TinyUSB 0.19 reads these after
+   including stm32f4xx.h. Do not define USB_OTG_HS_PERIPH_BASE: that would
+   register a second DWC2 controller. HS endpoint/FIFO sizes are still
+   required by the STM32F4 branch of dwc2_stm32.h. */
+#define USB_OTG_FS_PERIPH_BASE       0x50000000UL
+#define USB_OTG_FS_MAX_IN_ENDPOINTS  4
+#define USB_OTG_FS_TOTAL_FIFO_SIZE   1280
+#define USB_OTG_HS_MAX_IN_ENDPOINTS  6
+#define USB_OTG_HS_TOTAL_FIFO_SIZE   4096
+
 
 /* Uncomment the line below to expanse the "assert_param" macro in the
    Standard Peripheral Library drivers code */

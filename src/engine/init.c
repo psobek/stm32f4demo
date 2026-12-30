@@ -18,7 +18,9 @@ void init_clock(void)
             ;
     // ensure that PLL is disabled first
     RCC_PLLCmd(DISABLE);
-    RCC_PLLConfig(RCC_PLLSource_HSE, PLLM_DIV, PLLN_MUL, PLLQ_DIV, PLLP_DIV);
+    /* RCC_PLLConfig(source, PLLM, PLLN, PLLP, PLLQ). PLLP sets SYSCLK,
+     * PLLQ must be 48 MHz for USB OTG FS: 144 MHz VCO / 3 = 48 MHz. */
+    RCC_PLLConfig(RCC_PLLSource_HSE, PLLM_DIV, PLLN_MUL, PLLP_DIV, PLLQ_DIV);
     RCC_PLLCmd(ENABLE);
     while (RCC_GetFlagStatus(RCC_FLAG_PLLRDY) == RESET)
         ;
@@ -148,6 +150,24 @@ void init_i2c(void)
     I2C_Cmd(I2C1, ENABLE);
 }
 
+void init_usb(void)
+{
+    GPIO_InitTypeDef GPIO_InitStructure;
+
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);
+    RCC_AHB2PeriphClockCmd(RCC_AHB2Periph_OTG_FS, ENABLE);
+
+    GPIO_StructInit(&GPIO_InitStructure);
+    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_11 | GPIO_Pin_12;
+    GPIO_InitStructure.GPIO_Speed = GPIO_High_Speed;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;
+    GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;
+    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;
+    GPIO_PinAFConfig(GPIOA, GPIO_PinSource11, GPIO_AF_OTG_FS);
+    GPIO_PinAFConfig(GPIOA, GPIO_PinSource12, GPIO_AF_OTG_FS);
+    GPIO_Init(GPIOA, &GPIO_InitStructure);
+}
+
 void portCONFIGURE_TIMER_FOR_RUN_TIME_STATS(void)
 {
     init_timers();
@@ -160,4 +180,5 @@ void init(void)
     // init_timers();
     init_usart();
     init_i2c();
+    init_usb();
 }

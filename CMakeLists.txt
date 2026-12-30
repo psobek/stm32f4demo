@@ -58,6 +58,7 @@ include_directories(
     ./FreeRTOS/Source/include/
     ./FreeRTOS/Source/
     ./FreeRTOS/Source/portable/GCC/ARM_CM4F/
+    ./third_party/tinyusb/src/
 )
 
 file(GLOB headers
@@ -84,6 +85,17 @@ file(GLOB sources
     "./FreeRTOS/Source/list.c"
     "./FreeRTOS/Source/portable/GCC/ARM_CM4F/port.c"
     "./FreeRTOS/Source/portable/MemMang/heap_4.c"
+)
+
+# TinyUSB device CDC + Synopsys DWC2 (OTG_FS). BSP and HAL are not used.
+list(APPEND sources
+    "./third_party/tinyusb/src/tusb.c"
+    "./third_party/tinyusb/src/common/tusb_fifo.c"
+    "./third_party/tinyusb/src/device/usbd.c"
+    "./third_party/tinyusb/src/device/usbd_control.c"
+    "./third_party/tinyusb/src/class/cdc/cdc_device.c"
+    "./third_party/tinyusb/src/portable/synopsys/dwc2/dcd_dwc2.c"
+    "./third_party/tinyusb/src/portable/synopsys/dwc2/dwc2_common.c"
 )
 
 add_executable(${PROJECT_NAME} ${sources})

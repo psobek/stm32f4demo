@@ -20,5 +20,6 @@
 
 void TIM1_Interrupt_Handler(void);
 void USART3_IRQHandler(void);
+void OTG_FS_IRQHandler(void);
 
 #endif /* IRQ_H_ */
